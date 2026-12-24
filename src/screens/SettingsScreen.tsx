@@ -1,13 +1,15 @@
 import { DrawerActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import AppText from '../components/AppText';
 import Icon from '../components/Icon';
 import PickerSheet from '../components/PickerSheet';
 import { Header, Screen } from '../components/Screen';
-import { useAllBooks, useCategories, useDefaultCurrency, useExpenses } from '../db/queries';
-import { resetToSeed, setDefaultCurrency } from '../db/mutations';
+import { getExportDir, useAllBooks, useCategories, useDefaultCurrency, useExpenses } from '../db/queries';
+import { clearExportDir, resetToSeed, setDefaultCurrency, setExportDir } from '../db/mutations';
+import { buildExpensesCsv, csvFileName } from '../lib/csv';
+import { saveCsv } from '../lib/exportCsv';
 import { colors, divider, space, textMuted } from '../theme';
 import { CURRENCIES, currencySymbol } from '../types';
 import type { StackParamList } from '../navigation/types';
@@ -22,25 +24,30 @@ export default function SettingsScreen({ navigation }: Props) {
   const defaultCurrency = useDefaultCurrency();
   const [pickCurrency, setPickCurrency] = useState(false);
 
-  const exportCsv = async () => {
-    const rows = [['Date', 'Book', 'Category', 'Description', 'Amount', 'Currency']];
-    const bookName = (id: string) => books.find((b) => b.id === id)?.name ?? '';
-    const catName = (id: string) => categories.find((c) => c.id === id)?.label ?? '';
-    for (const e of [...expenses].sort((a, b) => +new Date(a.date) - +new Date(b.date))) {
-      rows.push([
-        new Date(e.date).toISOString(),
-        bookName(e.bookId),
-        catName(e.categoryId),
-        e.description.replace(/,/g, ' '),
-        e.amount.toFixed(2),
-        e.currency,
-      ]);
+  const exportCsv = async (chooseFolder = false) => {
+    if (!expenses.length) {
+      Alert.alert('Nothing to export', 'Add an expense first.');
+      return;
     }
-    const csv = rows.map((r) => r.join(',')).join('\n');
+    if (chooseFolder) clearExportDir();
+    const name = csvFileName();
     try {
-      await Share.share({ message: csv, title: 'Hisap expenses.csv' });
-    } catch {
-      // user dismissed
+      const result = await saveCsv(
+        buildExpensesCsv(expenses, books, categories),
+        name,
+        chooseFolder ? undefined : getExportDir(),
+        setExportDir
+      );
+      if (result.status === 'saved') {
+        Alert.alert('Export complete', `Saved ${name} to ${result.folder}.`, [
+          { text: 'Done', style: 'cancel' },
+          ...(Platform.OS === 'android'
+            ? [{ text: 'Save elsewhere', onPress: () => exportCsv(true) }]
+            : []),
+        ]);
+      }
+    } catch (e) {
+      Alert.alert('Export failed', e instanceof Error ? e.message : 'Could not write the CSV file.');
     }
   };
 
@@ -70,7 +77,7 @@ export default function SettingsScreen({ navigation }: Props) {
       value: String(books.filter((b) => !b.archived).length),
       onPress: () => navigation.navigate('AllBooks'),
     },
-    { label: 'Export data (CSV)', onPress: exportCsv },
+    { label: 'Export data (CSV)', value: 'Save to folder', onPress: () => exportCsv() },
     {
       label: 'Backup & restore',
       value: 'Local only',

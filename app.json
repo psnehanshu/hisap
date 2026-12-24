@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.hisap",
+      "package": "com.snehanshu.hisap",
       "versionCode": 2
     },
     "web": {
@@ -28,6 +28,12 @@
       "expo-font",
       "@react-native-community/datetimepicker",
       "expo-sqlite"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3c0470ce-1a17-4b86-a78f-4f4b4f322f44"
+      }
+    },
+    "owner": "p_snehanshu"
   }
 }

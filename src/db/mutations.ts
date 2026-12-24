@@ -61,6 +61,17 @@ export function setDefaultCurrency(code: string) {
     .run();
 }
 
+/** Remember the folder picked for CSV exports. */
+export function setExportDir(uri: string) {
+  db.insert(t.settings)
+    .values({ key: 'exportDir', value: uri })
+    .onConflictDoUpdate({ target: t.settings.key, set: { value: uri } })
+    .run();
+}
+export function clearExportDir() {
+  db.delete(t.settings).where(eq(t.settings.key, 'exportDir')).run();
+}
+
 // ── whole-dataset ────────────────────────────────────────────────────────────
 export function resetToSeed() {
   db.delete(t.expenses).where(eq(t.expenses.id, t.expenses.id)).run();

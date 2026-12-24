@@ -57,3 +57,8 @@ export function getDefaultCurrency(): string {
   const row = db.select().from(t.settings).where(eq(t.settings.key, 'defaultCurrency')).get();
   return row?.value ?? 'USD';
 }
+
+/** The folder the user last exported to (a SAF directory URI), if any. */
+export function getExportDir(): string | undefined {
+  return db.select().from(t.settings).where(eq(t.settings.key, 'exportDir')).get()?.value;
+}
