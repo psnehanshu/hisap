@@ -16,7 +16,7 @@ import Fab from '../components/Fab';
 import Icon from '../components/Icon';
 import { Screen } from '../components/Screen';
 import { formatAmount } from '../lib/format';
-import { filterExpenses, groupByDay, total } from '../lib/stats';
+import { groupByDay, total } from '../lib/stats';
 import {
   getExpenses,
   useActiveBooks,
@@ -206,10 +206,6 @@ function BookPage({
   const categories = useCategories();
   const defaultCurrency = useDefaultCurrency();
 
-  const monthExpenses = useMemo(
-    () => filterExpenses(allExpenses, { bookId: book.id, tf: 'month' }),
-    [allExpenses, book.id]
-  );
   const bookExpenses = useMemo(
     () => allExpenses.filter((e) => e.bookId === book.id),
     [allExpenses, book.id]
@@ -222,11 +218,11 @@ function BookPage({
       <Card row style={styles.summary}>
         <View>
           <AppText size={11} color={textMuted}>
-            This month · {monthExpenses.length}{' '}
-            {monthExpenses.length === 1 ? 'expense' : 'expenses'}
+            All time · {bookExpenses.length}{' '}
+            {bookExpenses.length === 1 ? 'expense' : 'expenses'}
           </AppText>
           <AppText variant="heading" size={24} style={{ marginTop: 2 }}>
-            {formatAmount(total(monthExpenses), defaultCurrency)}
+            {formatAmount(total(bookExpenses), defaultCurrency)}
           </AppText>
         </View>
         <Pressable onPress={onOpenStats} style={styles.statsBtn}>

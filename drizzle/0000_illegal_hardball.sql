@@ -1,4 +1,4 @@
-CREATE TABLE `books` (
+CREATE TABLE IF NOT EXISTS `books` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
 	`emoji` text NOT NULL,
@@ -7,7 +7,7 @@ CREATE TABLE `books` (
 	`created_at` text NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE `categories` (
+CREATE TABLE IF NOT EXISTS `categories` (
 	`id` text PRIMARY KEY NOT NULL,
 	`label` text NOT NULL,
 	`emoji` text NOT NULL,
@@ -15,7 +15,7 @@ CREATE TABLE `categories` (
 	`builtin` integer DEFAULT false NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE `expenses` (
+CREATE TABLE IF NOT EXISTS `expenses` (
 	`id` text PRIMARY KEY NOT NULL,
 	`book_id` text NOT NULL,
 	`category_id` text NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE `expenses` (
 	`date` text NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE `settings` (
+CREATE TABLE IF NOT EXISTS `settings` (
 	`key` text PRIMARY KEY NOT NULL,
 	`value` text NOT NULL
 );

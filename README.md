@@ -43,7 +43,7 @@ Caprasimo display headings over Figtree, and soft over-rounded, pill-shaped cont
 
 | # | Screen | What it does |
 |---|--------|--------------|
-| 1 | **Book detail (home)** | Swipeable book pages, grouped expense feed, month summary, stats shortcut, add FAB |
+| 1 | **Book detail (home)** | Swipeable book pages, grouped expense feed, all-time summary, stats shortcut, add FAB |
 | 2 | **All books** | Spend across all books with a timeframe filter; edit / archive / delete per book |
 | 3 | **Add / edit expense** | Amount, currency, category, description, date & time |
 | 4 | **Category picker** | Bottom-sheet grid; opens a dedicated screen to create a custom category |
