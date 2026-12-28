@@ -1,6 +1,7 @@
 <resources>
   <string name="hisap_widget_label">Book total</string>
   <string name="hisap_widget_description">See what each book has cost and add an expense. Swipe up or down to switch books.</string>
+  <string name="hisap_widget_sample_name">Day-to-day</string>
   <string name="hisap_widget_total">Total spent</string>
   <string name="hisap_widget_add">Add expense to %1$s</string>
   <string name="hisap_widget_create">Create a book</string>

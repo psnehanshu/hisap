@@ -31,9 +31,17 @@ private class BookCards(private val context: Context) : RemoteViewsService.Remot
   /** One card per book, then the "create book" card. */
   override fun getCount() = books?.let { it.size + 1 } ?: 0
 
+  /**
+   * StackView goes to the previous position on an upward swipe, so everything
+   * after the first card is laid out in reverse: swiping up then walks the books
+   * in order, reaches "create book" last, and wraps to the first book.
+   */
+  private fun bookAt(position: Int): WidgetBook? =
+    books?.let { it.getOrNull((it.size + 1 - position) % (it.size + 1)) }
+
   override fun getViewAt(position: Int): RemoteViews? {
-    val books = books ?: return null
-    return books.getOrNull(position)?.let(::bookCard) ?: createCard()
+    if (books == null) return null
+    return bookAt(position)?.let(::bookCard) ?: createCard()
   }
 
   private fun bookCard(book: WidgetBook) =
@@ -61,7 +69,7 @@ private class BookCards(private val context: Context) : RemoteViewsService.Remot
   override fun getViewTypeCount() = 2
 
   override fun getItemId(position: Int) =
-    books?.getOrNull(position)?.id?.hashCode()?.toLong() ?: Long.MAX_VALUE
+    bookAt(position)?.id?.hashCode()?.toLong() ?: Long.MAX_VALUE
 
   override fun hasStableIds() = true
 
