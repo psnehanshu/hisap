@@ -1,5 +1,10 @@
 import { createDrawerNavigator } from '@react-navigation/drawer';
-import { DefaultTheme, NavigationContainer, Theme } from '@react-navigation/native';
+import {
+  DefaultTheme,
+  NavigationContainer,
+  Theme,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 import AddExpenseScreen from '../screens/AddExpenseScreen';
@@ -11,6 +16,7 @@ import ManageCategoriesScreen from '../screens/ManageCategoriesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import StatsScreen from '../screens/StatsScreen';
 import { colors } from '../theme';
+import { useWidgetLaunch, useWidgetSync } from '../widget';
 import DrawerContent from './DrawerContent';
 import type { DrawerParamList, StackParamList } from './types';
 
@@ -45,8 +51,12 @@ function MainStack() {
 }
 
 export default function Navigation() {
+  const navRef = useNavigationContainerRef<DrawerParamList>();
+  const followWidget = useWidgetLaunch(navRef);
+  useWidgetSync();
+
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navRef} theme={navTheme} onReady={followWidget}>
       <Drawer.Navigator
         drawerContent={(props) => <DrawerContent {...props} />}
         screenOptions={{

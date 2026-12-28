@@ -113,7 +113,7 @@ export default function BookDetailScreen({ navigation, route }: Props) {
     const i = books.findIndex((b) => b.id === requestedId);
     if (i >= 0) goTo(i);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestedId]);
+  }, [requestedId, route.params?.openedAt]);
 
   // Safety net: recenter the pill bar whenever the settled index changes.
   useEffect(() => {
