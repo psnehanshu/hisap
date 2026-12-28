@@ -64,7 +64,8 @@ private class BookCards(private val context: Context) : RemoteViewsService.Remot
       setOnClickFillInIntent(R.id.hisap_create, tap("create"))
     }
 
-  override fun getLoadingView(): RemoteViews? = null
+  override fun getLoadingView() =
+    RemoteViews(context.packageName, R.layout.hisap_widget_loading)
 
   override fun getViewTypeCount() = 2
 

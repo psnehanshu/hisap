@@ -5,7 +5,7 @@
   <string name="hisap_widget_total">Total spent</string>
   <string name="hisap_widget_add">Add expense to %1$s</string>
   <string name="hisap_widget_create">Create a book</string>
-  <string name="hisap_widget_empty">Open Hisap to show your books here</string>
+  <string name="hisap_widget_empty">Loading your books…\nTap to open Hisap</string>
 
   <!-- Mirrors src/theme.ts -->
   <color name="hisap_widget_card">#f5ead8</color>
