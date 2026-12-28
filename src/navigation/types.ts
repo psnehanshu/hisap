@@ -1,7 +1,8 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type StackParamList = {
-  Home: { bookId?: string } | undefined;
+  /** `openedAt` makes re-opening the same book count as a new request. */
+  Home: { bookId?: string; openedAt?: number } | undefined;
   AllBooks: undefined;
   AddExpense: { expenseId?: string; bookId?: string; createdCategoryId?: string } | undefined;
   Stats: { bookId?: string } | undefined;

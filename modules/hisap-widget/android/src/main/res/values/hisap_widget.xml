@@ -1,0 +1,17 @@
+<resources>
+  <string name="hisap_widget_label">Book total</string>
+  <string name="hisap_widget_description">See what each book has cost and add an expense. Swipe up or down to switch books.</string>
+  <string name="hisap_widget_sample_name">Day-to-day</string>
+  <string name="hisap_widget_total">Total spent</string>
+  <string name="hisap_widget_add">Add expense to %1$s</string>
+  <string name="hisap_widget_create">Create a book</string>
+  <string name="hisap_widget_empty">Loading your books…\nTap to open Hisap</string>
+
+  <!-- Mirrors src/theme.ts -->
+  <color name="hisap_widget_card">#f5ead8</color>
+  <color name="hisap_widget_surface">#ebddc5</color>
+  <color name="hisap_widget_border">#dcd3c4</color>
+  <color name="hisap_widget_text">#201e1d</color>
+  <color name="hisap_widget_muted">#8c201e1d</color>
+  <color name="hisap_widget_accent">#c67139</color>
+</resources>
