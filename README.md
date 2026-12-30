@@ -33,7 +33,7 @@ Caprasimo display headings over Figtree, and soft over-rounded, pill-shaped cont
 - 📚 **Multiple books** — swipe or tap between ledgers; the book you used most recently opens first.
 - 🧾 **Rich expenses** — amount, per-expense currency, category, description, and date/time.
 - 🏷️ **Categories** — built-ins (Food, Transport, Groceries, …) plus your own custom ones with any emoji icon.
-- 📊 **Live stats** — category pie chart, spend by book, and a day-by-day chart you can swipe back through, for any mix of books.
+- 📊 **Live stats** — category pie chart, spend by book, and a day-by-day chart you can swipe back through, for any mix of books. Tap a slice or bar to see its expenses.
 - ✏️ **Full CRUD** — create / edit / archive / delete books, edit or delete any expense, manage categories.
 - 🌍 **Per-expense currencies** with a default set in Settings.
 - 📤 **CSV export** via the native share sheet.

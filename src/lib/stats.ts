@@ -147,7 +147,7 @@ export const OTHER_KEY = '__other__';
 
 export type Day = { key: string; date: Date; amount: number; count: number };
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 /**
  * Daily totals in 7-day pages, newest page first (days within a page run

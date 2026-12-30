@@ -1,11 +1,12 @@
-import { DrawerActions, useNavigation } from '@react-navigation/native';
+import { DrawerActions, useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppText from '../components/AppText';
 import BookFilterSheet from '../components/BookFilterSheet';
 import DailyChart from '../components/DailyChart';
+import ExpensesSheet from '../components/ExpensesSheet';
 import Icon from '../components/Icon';
 import PieChart from '../components/PieChart';
 import { Header, Screen } from '../components/Screen';
@@ -15,6 +16,7 @@ import {
   byCategory,
   byWeek,
   colorForPie,
+  dayKey,
   mergeOther,
   OTHER_KEY,
   PieSlice,
@@ -26,6 +28,9 @@ import { colors, radius, space, textMuted } from '../theme';
 import type { StackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<StackParamList, 'Stats'>;
+
+/** The slice or bar whose expenses are being listed. */
+type Detail = { kind: 'category'; key: string } | { kind: 'day'; key: string; date: Date };
 
 export default function StatsScreen({ navigation, route }: Props) {
   const nav = useNavigation();
@@ -40,7 +45,11 @@ export default function StatsScreen({ navigation, route }: Props) {
     route.params?.bookId ? [route.params.bookId] : []
   );
   const [pickBooks, setPickBooks] = useState(false);
-  const [category, setCategory] = useState<string | null>(null);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  // Separate from `detail` so the list keeps its content while it slides away.
+  const [detailOpen, setDetailOpen] = useState(false);
+  const isFocused = useIsFocused();
 
   const books = useMemo(
     () => [...allBooks].sort((a, b) => Number(a.archived) - Number(b.archived)),
@@ -66,7 +75,42 @@ export default function StatsScreen({ navigation, route }: Props) {
         ? (allBooks.find((b) => b.id === bookIds[0])?.name ?? '')
         : `${bookIds.length} books`;
 
-  const toggleCategory = (key: string) => setCategory((cur) => (cur === key ? null : key));
+  const detailExpenses = useMemo(() => {
+    if (!detail) return [];
+    return filtered.filter((e) =>
+      detail.kind === 'category'
+        ? e.categoryId === detail.key
+        : dayKey(new Date(e.date)) === detail.key
+    );
+  }, [filtered, detail]);
+  // Nothing left to list, e.g. its last expense was just deleted or moved.
+  useEffect(() => {
+    if (detailOpen && detailExpenses.length === 0) setDetailOpen(false);
+  }, [detailOpen, detailExpenses.length]);
+  const detailTitle =
+    detail?.kind === 'day'
+      ? detail.date.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          ...(detail.date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+        })
+      : (catSlices.find((s) => s.key === detail?.key)?.label ?? '');
+
+  const openDetail = (d: Detail) => {
+    setDetail(d);
+    setDetailOpen(true);
+  };
+  const pressCategory = (key: string) => {
+    if (key === OTHER_KEY) setOtherOpen((open) => !open);
+    else openDetail({ kind: 'category', key });
+  };
+  const highlighted =
+    detailOpen && detail?.kind === 'category' && pieSlices.some((s) => s.key === detail.key)
+      ? detail.key
+      : otherOpen
+        ? OTHER_KEY
+        : null;
 
   return (
     <Screen>
@@ -108,14 +152,15 @@ export default function StatsScreen({ navigation, route }: Props) {
           <View style={{ paddingHorizontal: space[3] }}>
             <SectionLabel>By category</SectionLabel>
             {catSlices.length > 0 && (
-              <PieChart slices={pieSlices} selected={category} onSelect={toggleCategory} />
+              <PieChart slices={pieSlices} selected={highlighted} onSelect={pressCategory} />
             )}
             <CategoryList
               slices={pieSlices}
               rest={catSlices.filter((c) => !pieSlices.some((p) => p.key === c.key))}
               currency={defaultCurrency}
-              selected={category}
-              onPress={toggleCategory}
+              selected={highlighted}
+              otherOpen={otherOpen}
+              onPress={pressCategory}
             />
 
             {bookSlices.length > 1 && (
@@ -127,7 +172,13 @@ export default function StatsScreen({ navigation, route }: Props) {
 
             <SectionLabel>By day</SectionLabel>
             {/* Keyed so a new selection starts from its own latest week. */}
-            <DailyChart key={bookIds.join()} weeks={weeks} currency={defaultCurrency} />
+            <DailyChart
+              key={bookIds.join()}
+              weeks={weeks}
+              currency={defaultCurrency}
+              picked={detailOpen && detail?.kind === 'day' ? detail.key : null}
+              onPick={(d) => openDetail({ kind: 'day', key: d.key, date: d.date })}
+            />
           </View>
         )}
       </ScrollView>
@@ -139,8 +190,24 @@ export default function StatsScreen({ navigation, route }: Props) {
         selected={bookIds}
         onChange={(ids) => {
           setBookIds(ids);
-          setCategory(null);
+          setOtherOpen(false);
         }}
+      />
+      <ExpensesSheet
+        // Steps aside while an expense is being edited and is back on return.
+        visible={detailOpen && isFocused}
+        onClose={() => setDetailOpen(false)}
+        title={detailTitle}
+        expenses={detailExpenses}
+        categories={categories}
+        books={allBooks}
+        currency={defaultCurrency}
+        show={{
+          date: detail?.kind === 'category',
+          category: detail?.kind === 'day',
+          book: bookIds.length !== 1,
+        }}
+        onOpenExpense={(id) => navigation.navigate('AddExpense', { expenseId: id })}
       />
     </Screen>
   );
@@ -154,12 +221,13 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The pie's legend, with exact amounts. Selecting "Other" lists what's in it. */
+/** The pie's legend, with exact amounts. "Other" expands to list what's in it. */
 function CategoryList({
   slices,
   rest,
   currency,
   selected,
+  otherOpen,
   onPress,
 }: {
   slices: PieSlice[];
@@ -167,13 +235,14 @@ function CategoryList({
   rest: PieSlice[];
   currency: string;
   selected: string | null;
+  otherOpen: boolean;
   onPress: (key: string) => void;
 }) {
   return (
     <View style={styles.catList}>
       {slices.map((s) => {
         const isOther = s.key === OTHER_KEY;
-        const open = isOther && selected === s.key;
+        const open = isOther && otherOpen;
         return (
           <React.Fragment key={s.key}>
             <Pressable
@@ -191,12 +260,16 @@ function CategoryList({
             </Pressable>
             {open &&
               rest.map((r) => (
-                <View key={r.key} style={[styles.catRow, styles.catSubRow]}>
+                <Pressable
+                  key={r.key}
+                  onPress={() => onPress(r.key)}
+                  style={[styles.catRow, styles.catSubRow]}
+                >
                   <AppText size={14} numberOfLines={1} style={{ flex: 1 }}>
                     {r.label}
                   </AppText>
                   <CategoryAmount slice={r} currency={currency} />
-                </View>
+                </Pressable>
               ))}
           </React.Fragment>
         );
@@ -264,6 +337,6 @@ const styles = StyleSheet.create({
   catList: { marginTop: 14, marginBottom: 24 },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 },
   catName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  catSubRow: { paddingLeft: 19, minHeight: 32 },
+  catSubRow: { paddingLeft: 19, minHeight: 36 },
   catPct: { width: 38, textAlign: 'right' },
 });

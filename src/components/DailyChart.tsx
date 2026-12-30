@@ -10,6 +10,9 @@ type Props = {
   /** 7-day pages, newest first. */
   weeks: Day[][];
   currency: string;
+  /** Key of the highlighted day, if any. */
+  picked: string | null;
+  onPick: (day: Day) => void;
 };
 
 const BAR_AREA = 120;
@@ -22,13 +25,12 @@ const shortDate = (d: Date, withYear: boolean) =>
   });
 
 /** Daily spending, a week per page. Swipe (or fling) right to go back in time. */
-export default function DailyChart({ weeks, currency }: Props) {
+export default function DailyChart({ weeks, currency, picked, onPick }: Props) {
   // Open on the latest week that has spending, so an old trip doesn't start on a blank page.
   const [initial] = useState(() =>
     Math.max(0, weeks.findIndex((w) => w.some((d) => d.count > 0)))
   );
   const [page, setPage] = useState(initial);
-  const [picked, setPicked] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
   const list = useRef<FlatList<Day[]>>(null);
 
@@ -39,12 +41,7 @@ export default function DailyChart({ weeks, currency }: Props) {
   const withYear = week[0].date.getFullYear() !== new Date().getFullYear();
   const range = `${shortDate(week[0].date, false)} – ${shortDate(week[6].date, withYear)}`;
   const sum = week.reduce((s, d) => s + d.amount, 0);
-  const pickedDay = week.find((d) => d.key === picked);
 
-  const show = (i: number) => {
-    setPage(i);
-    setPicked(null);
-  };
   const go = (i: number) => {
     list.current?.scrollToIndex({ index: i, animated: true });
   };
@@ -63,9 +60,7 @@ export default function DailyChart({ weeks, currency }: Props) {
             {isCurrent ? 'Last 7 days' : range}
           </AppText>
           <AppText size={12} color={textMuted}>
-            {pickedDay
-              ? `${pickedDay.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${formatAmount(pickedDay.amount, currency)} · ${pickedDay.count} ${pickedDay.count === 1 ? 'expense' : 'expenses'}`
-              : `${formatAmount(sum, currency)} · ${formatAmount(sum / 7, currency)} a day`}
+            {formatAmount(sum, currency)} · {formatAmount(sum / 7, currency)} a day
           </AppText>
         </View>
         <Arrow label="Later week" disabled={index === 0} onPress={() => go(index - 1)} />
@@ -91,7 +86,7 @@ export default function DailyChart({ weeks, currency }: Props) {
             onScroll={(e) => {
               const i = Math.round(e.nativeEvent.contentOffset.x / width);
               const next = Math.min(weeks.length - 1, Math.max(0, i));
-              if (next !== page) show(next);
+              if (next !== page) setPage(next);
             }}
             renderItem={({ item }) => (
               <Week
@@ -100,7 +95,7 @@ export default function DailyChart({ weeks, currency }: Props) {
                 currency={currency}
                 today={today}
                 picked={picked}
-                onPick={(k) => setPicked((cur) => (cur === k ? null : k))}
+                onPick={onPick}
               />
             )}
           />
@@ -123,7 +118,7 @@ function Week({
   currency: string;
   today: string;
   picked: string | null;
-  onPick: (key: string) => void;
+  onPick: (day: Day) => void;
 }) {
   const max = Math.max(...days.map((d) => d.amount), 0);
   return (
@@ -134,7 +129,8 @@ function Week({
         return (
           <Pressable
             key={d.key}
-            onPress={() => onPick(d.key)}
+            onPress={() => onPick(d)}
+            disabled={d.count === 0}
             style={styles.col}
             accessibilityRole="button"
             accessibilityLabel={`${d.date.toDateString()}, ${formatAmount(d.amount, currency)}`}
