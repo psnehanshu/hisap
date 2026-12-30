@@ -48,11 +48,24 @@ export function total(expenses: Expense[]): number {
 
 export type Slice = { key: string; label: string; color: string; amount: number; pct: number };
 
+/** Fill in whole percentages that add up to 100, giving the spare points to the largest remainders. */
+function withPercents(slices: Slice[]): Slice[] {
+  const sum = slices.reduce((t, s) => t + s.amount, 0) || 1;
+  const exact = slices.map((s) => (s.amount / sum) * 100);
+  const pct = exact.map(Math.floor);
+  const spare = Math.round(exact.reduce((t, x) => t + x, 0)) - pct.reduce((t, x) => t + x, 0);
+  exact
+    .map((x, i) => ({ i, rem: x - pct[i] }))
+    .sort((a, b) => b.rem - a.rem)
+    .slice(0, spare)
+    .forEach(({ i }) => pct[i]++);
+  return slices.map((s, i) => ({ ...s, pct: pct[i] }));
+}
+
 export function byCategory(expenses: Expense[], categories: Category[]): Slice[] {
   const map = new Map<string, number>();
   for (const e of expenses) map.set(e.categoryId, (map.get(e.categoryId) ?? 0) + e.amount);
-  const sum = total(expenses) || 1;
-  return [...map.entries()]
+  const slices = [...map.entries()]
     .map(([catId, amount]) => {
       const c = categories.find((x) => x.id === catId);
       return {
@@ -60,17 +73,17 @@ export function byCategory(expenses: Expense[], categories: Category[]): Slice[]
         label: c?.label ?? 'Uncategorized',
         color: c?.color ?? '#999',
         amount,
-        pct: Math.round((amount / sum) * 100),
+        pct: 0,
       };
     })
     .sort((a, b) => b.amount - a.amount);
+  return withPercents(slices);
 }
 
 export function byBook(expenses: Expense[], books: Book[]): Slice[] {
   const map = new Map<string, number>();
   for (const e of expenses) map.set(e.bookId, (map.get(e.bookId) ?? 0) + e.amount);
-  const sum = total(expenses) || 1;
-  return [...map.entries()]
+  const slices = [...map.entries()]
     .map(([bookId, amount]) => {
       const b = books.find((x) => x.id === bookId);
       return {
@@ -78,10 +91,11 @@ export function byBook(expenses: Expense[], books: Book[]): Slice[] {
         label: b?.name ?? 'Unknown',
         color: b?.color ?? '#999',
         amount,
-        pct: Math.round((amount / sum) * 100),
+        pct: 0,
       };
     })
     .sort((a, b) => b.amount - a.amount);
+  return withPercents(slices);
 }
 
 export type PieSlice = Slice & { textColor: string };

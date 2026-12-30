@@ -64,7 +64,6 @@ export default function StatsScreen({ navigation, route }: Props) {
         ? (allBooks.find((b) => b.id === bookIds[0])?.name ?? '')
         : `${bookIds.length} books`;
 
-  const pieKeyOf = (key: string) => (pieSlices.some((s) => s.key === key) ? key : OTHER_KEY);
   const toggleCategory = (key: string) => setCategory((cur) => (cur === key ? null : key));
 
   return (
@@ -110,10 +109,11 @@ export default function StatsScreen({ navigation, route }: Props) {
               <PieChart slices={pieSlices} selected={category} onSelect={toggleCategory} />
             )}
             <CategoryList
-              slices={catSlices}
+              slices={pieSlices}
+              rest={catSlices.filter((c) => !pieSlices.some((p) => p.key === c.key))}
               currency={defaultCurrency}
-              isDimmed={(key) => category != null && pieKeyOf(key) !== category}
-              onPress={(key) => toggleCategory(pieKeyOf(key))}
+              selected={category}
+              onPress={toggleCategory}
             />
 
             {bookSlices.length > 1 && (
@@ -152,39 +152,67 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Every category with its exact amount; doubles as the pie's legend. */
+/** The pie's legend, with exact amounts. Selecting "Other" lists what's in it. */
 function CategoryList({
   slices,
+  rest,
   currency,
-  isDimmed,
+  selected,
   onPress,
 }: {
   slices: PieSlice[];
+  /** The categories merged into "Other". */
+  rest: PieSlice[];
   currency: string;
-  isDimmed: (key: string) => boolean;
+  selected: string | null;
   onPress: (key: string) => void;
 }) {
   return (
     <View style={styles.catList}>
-      {slices.map((s) => (
-        <Pressable
-          key={s.key}
-          onPress={() => onPress(s.key)}
-          style={[styles.catRow, isDimmed(s.key) && { opacity: 0.35 }]}
-        >
-          <View style={[styles.dot, { backgroundColor: s.color }]} />
-          <AppText size={14} numberOfLines={1} style={{ flex: 1 }}>
-            {s.label}
-          </AppText>
-          <AppText size={14} variant="medium">
-            {formatAmount(s.amount, currency)}
-          </AppText>
-          <AppText size={13} color={textMuted} style={styles.catPct}>
-            {s.pct < 1 ? '<1' : s.pct}%
-          </AppText>
-        </Pressable>
-      ))}
+      {slices.map((s) => {
+        const isOther = s.key === OTHER_KEY;
+        const open = isOther && selected === s.key;
+        return (
+          <React.Fragment key={s.key}>
+            <Pressable
+              onPress={() => onPress(s.key)}
+              style={[styles.catRow, selected != null && selected !== s.key && { opacity: 0.35 }]}
+            >
+              <View style={[styles.dot, { backgroundColor: s.color }]} />
+              <View style={styles.catName}>
+                <AppText size={14} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {isOther ? `${s.label} (${rest.length})` : s.label}
+                </AppText>
+                {isOther && <Icon name={open ? 'chevronDown' : 'chevronRight'} size={15} />}
+              </View>
+              <CategoryAmount slice={s} currency={currency} />
+            </Pressable>
+            {open &&
+              rest.map((r) => (
+                <View key={r.key} style={[styles.catRow, styles.catSubRow]}>
+                  <AppText size={14} numberOfLines={1} style={{ flex: 1 }}>
+                    {r.label}
+                  </AppText>
+                  <CategoryAmount slice={r} currency={currency} />
+                </View>
+              ))}
+          </React.Fragment>
+        );
+      })}
     </View>
+  );
+}
+
+function CategoryAmount({ slice, currency }: { slice: PieSlice; currency: string }) {
+  return (
+    <>
+      <AppText size={14} variant="medium">
+        {formatAmount(slice.amount, currency)}
+      </AppText>
+      <AppText size={13} color={textMuted} style={styles.catPct}>
+        {slice.pct < 1 ? '<1' : slice.pct}%
+      </AppText>
+    </>
   );
 }
 
@@ -233,5 +261,7 @@ const styles = StyleSheet.create({
   fill: { height: '100%', borderRadius: 3 },
   catList: { marginTop: 14, marginBottom: 24 },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 },
+  catName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  catSubRow: { paddingLeft: 19, minHeight: 32 },
   catPct: { width: 38, textAlign: 'right' },
 });
