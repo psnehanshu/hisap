@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, scrim, shadow, space } from '../theme';
 import AppText from './AppText';
 import Icon from './Icon';
@@ -28,6 +29,7 @@ type Props = {
  */
 export default function Sheet({ visible, onClose, title, children, heightFraction }: Props) {
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const translateY = useRef(new Animated.Value(height)).current;
   const backdrop = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(false);
@@ -75,6 +77,8 @@ export default function Sheet({ visible, onClose, title, children, heightFractio
         <Animated.View
           style={[
             styles.sheet,
+            // Keep content clear of the system navigation bar.
+            { paddingBottom: space[6] + insets.bottom },
             heightFraction != null && { height: `${heightFraction * 100}%` },
             { transform: [{ translateY }] },
           ]}
@@ -105,7 +109,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     paddingHorizontal: space[4],
     paddingTop: space[4],
-    paddingBottom: space[6],
     ...shadow.lg,
   },
   header: {

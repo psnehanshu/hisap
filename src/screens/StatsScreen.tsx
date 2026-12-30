@@ -2,6 +2,7 @@ import { DrawerActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppText from '../components/AppText';
 import BookFilterSheet from '../components/BookFilterSheet';
 import DailyChart from '../components/DailyChart';
@@ -28,6 +29,7 @@ type Props = NativeStackScreenProps<StackParamList, 'Stats'>;
 
 export default function StatsScreen({ navigation, route }: Props) {
   const nav = useNavigation();
+  const insets = useSafeAreaInsets();
   const allBooks = useAllBooks();
   const categories = useCategories();
   const expenses = useExpenses();
@@ -76,7 +78,7 @@ export default function StatsScreen({ navigation, route }: Props) {
         }
       />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
         <Pressable
           onPress={() => setPickBooks(true)}
           style={styles.select}
