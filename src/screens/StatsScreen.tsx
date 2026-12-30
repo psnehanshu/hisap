@@ -3,45 +3,69 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import AppText from '../components/AppText';
+import BookFilterSheet from '../components/BookFilterSheet';
+import DailyChart from '../components/DailyChart';
 import Icon from '../components/Icon';
+import PieChart from '../components/PieChart';
 import { Header, Screen } from '../components/Screen';
-import Segmented from '../components/Segmented';
 import { formatAmount } from '../lib/format';
 import {
   byBook,
   byCategory,
-  byDay,
-  filterExpenses,
+  byWeek,
+  colorForPie,
+  mergeOther,
+  OTHER_KEY,
+  PieSlice,
   Slice,
-  TIMEFRAMES,
-  Timeframe,
   total,
 } from '../lib/stats';
-import { useActiveBooks, useCategories, useDefaultCurrency, useExpenses } from '../db/queries';
-import { colors, divider, radius, space, textMuted } from '../theme';
+import { useAllBooks, useCategories, useDefaultCurrency, useExpenses } from '../db/queries';
+import { colors, radius, space, textMuted } from '../theme';
 import type { StackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<StackParamList, 'Stats'>;
 
 export default function StatsScreen({ navigation, route }: Props) {
   const nav = useNavigation();
-  const books = useActiveBooks();
+  const allBooks = useAllBooks();
   const categories = useCategories();
   const expenses = useExpenses();
   const defaultCurrency = useDefaultCurrency();
 
-  const [bookId, setBookId] = useState<string | 'all'>(route.params?.bookId ?? 'all');
-  const [tf, setTf] = useState<Timeframe>('all');
-
-  const filtered = useMemo(
-    () => filterExpenses(expenses, { bookId: bookId === 'all' ? null : bookId, tf }),
-    [expenses, bookId, tf]
+  // Empty means every book.
+  const [bookIds, setBookIds] = useState<string[]>(
+    route.params?.bookId ? [route.params.bookId] : []
   );
-  const catSlices = useMemo(() => byCategory(filtered, categories), [filtered, categories]);
-  const bookSlices = useMemo(() => byBook(filtered, books), [filtered, books]);
-  const dayBars = useMemo(() => byDay(filtered), [filtered]);
+  const [pickBooks, setPickBooks] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
 
-  const tfLabel = TIMEFRAMES.find((t) => t.key === tf)?.label.toLowerCase() ?? 'all time';
+  const books = useMemo(
+    () => [...allBooks].sort((a, b) => Number(a.archived) - Number(b.archived)),
+    [allBooks]
+  );
+  const filtered = useMemo(
+    () => (bookIds.length ? expenses.filter((e) => bookIds.includes(e.bookId)) : expenses),
+    [expenses, bookIds]
+  );
+  const catSlices = useMemo(() => {
+    const ranking = byCategory(expenses, categories).map((s) => s.key);
+    const slices = byCategory(filtered, categories).filter((s) => s.amount > 0);
+    return colorForPie(slices, ranking);
+  }, [expenses, filtered, categories]);
+  const pieSlices = useMemo(() => mergeOther(catSlices), [catSlices]);
+  const bookSlices = useMemo(() => byBook(filtered, allBooks), [filtered, allBooks]);
+  const weeks = useMemo(() => byWeek(filtered), [filtered]);
+
+  const bookLabel =
+    bookIds.length === 0
+      ? 'All books'
+      : bookIds.length === 1
+        ? (allBooks.find((b) => b.id === bookIds[0])?.name ?? '')
+        : `${bookIds.length} books`;
+
+  const pieKeyOf = (key: string) => (pieSlices.some((s) => s.key === key) ? key : OTHER_KEY);
+  const toggleCategory = (key: string) => setCategory((cur) => (cur === key ? null : key));
 
   return (
     <Screen>
@@ -54,31 +78,21 @@ export default function StatsScreen({ navigation, route }: Props) {
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-        {/* Filter card */}
-        <View style={styles.filterCard}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bookTags}>
-            <BookTag label="All books" active={bookId === 'all'} onPress={() => setBookId('all')} />
-            {books.map((b) => (
-              <BookTag
-                key={b.id}
-                label={b.name}
-                active={bookId === b.id}
-                onPress={() => setBookId(b.id)}
-              />
-            ))}
-          </ScrollView>
-          <Segmented
-            scroll
-            options={TIMEFRAMES}
-            value={tf}
-            onChange={(v) => setTf(v as Timeframe)}
-          />
-        </View>
+        <Pressable
+          onPress={() => setPickBooks(true)}
+          style={styles.select}
+          accessibilityRole="button"
+          accessibilityLabel={`Books: ${bookLabel}`}
+        >
+          <AppText variant="medium" size={15} numberOfLines={1} style={{ flex: 1 }}>
+            {bookLabel}
+          </AppText>
+          <Icon name="chevronDown" size={18} />
+        </Pressable>
 
-        {/* Total */}
         <View style={styles.totalWrap}>
-          <AppText size={11} color={textMuted}>
-            Total spent · {tfLabel}
+          <AppText size={12} color={textMuted}>
+            Total spent
           </AppText>
           <AppText variant="heading" size={32}>
             {formatAmount(total(filtered), defaultCurrency)}
@@ -87,52 +101,46 @@ export default function StatsScreen({ navigation, route }: Props) {
 
         {filtered.length === 0 ? (
           <AppText size={14} color={textMuted} style={{ textAlign: 'center', marginTop: 30 }}>
-            No expenses in this range.
+            No expenses here yet.
           </AppText>
         ) : (
           <View style={{ paddingHorizontal: space[3] }}>
             <SectionLabel>By category</SectionLabel>
-            <BarList slices={catSlices} currency={defaultCurrency} />
+            {catSlices.length > 0 && (
+              <PieChart slices={pieSlices} selected={category} onSelect={toggleCategory} />
+            )}
+            <CategoryList
+              slices={catSlices}
+              currency={defaultCurrency}
+              isDimmed={(key) => category != null && pieKeyOf(key) !== category}
+              onPress={(key) => toggleCategory(pieKeyOf(key))}
+            />
 
-            {bookId === 'all' && (
+            {bookSlices.length > 1 && (
               <>
                 <SectionLabel>By book</SectionLabel>
                 <BarList slices={bookSlices} currency={defaultCurrency} />
               </>
             )}
 
-            <SectionLabel>By day · last 7 days</SectionLabel>
-            <View style={styles.chart}>
-              {dayBars.map((d) => (
-                <View key={d.key} style={styles.barCol}>
-                  <View style={styles.barTrack}>
-                    <View
-                      style={[styles.bar, { height: `${d.pct}%`, backgroundColor: colors.accentRamp[500] }]}
-                    />
-                  </View>
-                  <AppText size={9} color={textMuted}>
-                    {d.label}
-                  </AppText>
-                </View>
-              ))}
-            </View>
+            <SectionLabel>By day</SectionLabel>
+            {/* Keyed so a new selection starts from its own latest week. */}
+            <DailyChart key={bookIds.join()} weeks={weeks} currency={defaultCurrency} />
           </View>
         )}
       </ScrollView>
-    </Screen>
-  );
-}
 
-function BookTag({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.bookTag, active ? styles.bookTagOn : styles.bookTagOff]}
-    >
-      <AppText size={11} variant={active ? 'medium' : 'body'} color={active ? colors.bg : colors.neutral[800]}>
-        {label}
-      </AppText>
-    </Pressable>
+      <BookFilterSheet
+        visible={pickBooks}
+        onClose={() => setPickBooks(false)}
+        books={books}
+        selected={bookIds}
+        onChange={(ids) => {
+          setBookIds(ids);
+          setCategory(null);
+        }}
+      />
+    </Screen>
   );
 }
 
@@ -141,6 +149,42 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
     <AppText variant="bold" size={11} color={textMuted} style={styles.sectionLabel}>
       {String(children).toUpperCase()}
     </AppText>
+  );
+}
+
+/** Every category with its exact amount; doubles as the pie's legend. */
+function CategoryList({
+  slices,
+  currency,
+  isDimmed,
+  onPress,
+}: {
+  slices: PieSlice[];
+  currency: string;
+  isDimmed: (key: string) => boolean;
+  onPress: (key: string) => void;
+}) {
+  return (
+    <View style={styles.catList}>
+      {slices.map((s) => (
+        <Pressable
+          key={s.key}
+          onPress={() => onPress(s.key)}
+          style={[styles.catRow, isDimmed(s.key) && { opacity: 0.35 }]}
+        >
+          <View style={[styles.dot, { backgroundColor: s.color }]} />
+          <AppText size={14} numberOfLines={1} style={{ flex: 1 }}>
+            {s.label}
+          </AppText>
+          <AppText size={14} variant="medium">
+            {formatAmount(s.amount, currency)}
+          </AppText>
+          <AppText size={13} color={textMuted} style={styles.catPct}>
+            {s.pct < 1 ? '<1' : s.pct}%
+          </AppText>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -168,18 +212,18 @@ function BarList({ slices, currency }: { slices: Slice[]; currency: string }) {
 }
 
 const styles = StyleSheet.create({
-  filterCard: {
+  select: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginHorizontal: space[3],
-    marginBottom: 14,
-    padding: 14,
-    borderRadius: radius.lg,
+    marginTop: 6,
+    marginBottom: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    gap: 12,
   },
-  bookTags: { gap: 8 },
-  bookTag: { paddingVertical: 4, paddingHorizontal: 11, borderRadius: radius.pill, borderWidth: 1 },
-  bookTagOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  bookTagOff: { backgroundColor: colors.neutral[100], borderColor: 'transparent' },
   totalWrap: { alignItems: 'center', marginBottom: 18 },
   sectionLabel: { letterSpacing: 1, marginBottom: 8 },
   barRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
@@ -187,8 +231,7 @@ const styles = StyleSheet.create({
   dot: { width: 9, height: 9, borderRadius: 5 },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.surface, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3 },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 110, marginBottom: 10 },
-  barCol: { flex: 1, alignItems: 'center', gap: 6, height: '100%', justifyContent: 'flex-end' },
-  barTrack: { width: '100%', flex: 1, justifyContent: 'flex-end' },
-  bar: { width: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6, minHeight: 2 },
+  catList: { marginTop: 14, marginBottom: 24 },
+  catRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 },
+  catPct: { width: 38, textAlign: 'right' },
 });

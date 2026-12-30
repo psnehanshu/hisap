@@ -9,6 +9,18 @@ export function formatAmount(amount: number, currency = 'USD', withSymbol = true
   return withSymbol ? `${currencySymbol(currency)}${n}` : n;
 }
 
+/** Short form for tight spots like chart labels: "$845", "$1.2k", "$3.4M". */
+export function formatCompact(amount: number, currency = 'USD'): string {
+  const abs = Math.abs(amount);
+  // Thresholds sit just below the unit so 999.6 reads "1k", not "1000".
+  const [div, unit] = abs >= 999_500 ? [1e6, 'M'] : abs >= 999.5 ? [1e3, 'k'] : [1, ''];
+  const n = amount / div;
+  const digits = unit && Math.abs(n) < 99.95 ? 1 : 0;
+  // Keep tiny amounts from reading as zero.
+  const text = !unit && abs > 0 && abs < 1 ? n.toFixed(2) : n.toFixed(digits).replace(/\.0$/, '');
+  return `${currencySymbol(currency)}${text}${unit}`;
+}
+
 /** "Today", "Yesterday", or "Jul 2" / "Mar 3, 2025". */
 export function groupLabel(iso: string): string {
   const d = new Date(iso);
