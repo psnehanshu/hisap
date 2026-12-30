@@ -33,7 +33,7 @@ Caprasimo display headings over Figtree, and soft over-rounded, pill-shaped cont
 - 📚 **Multiple books** — swipe or tap between ledgers; the book you used most recently opens first.
 - 🧾 **Rich expenses** — amount, per-expense currency, category, description, and date/time.
 - 🏷️ **Categories** — built-ins (Food, Transport, Groceries, …) plus your own custom ones with any emoji icon.
-- 📊 **Live stats** — spend by category, by book, and a last-7-days chart, filterable by book and timeframe.
+- 📊 **Live stats** — category pie chart, spend by book, and a day-by-day chart you can swipe back through, for any mix of books. Tap a slice or bar to see its expenses.
 - ✏️ **Full CRUD** — create / edit / archive / delete books, edit or delete any expense, manage categories.
 - 🌍 **Per-expense currencies** with a default set in Settings.
 - 📤 **CSV export** via the native share sheet.
@@ -47,7 +47,7 @@ Caprasimo display headings over Figtree, and soft over-rounded, pill-shaped cont
 | 2 | **All books** | Spend across all books with a timeframe filter; edit / archive / delete per book |
 | 3 | **Add / edit expense** | Amount, currency, category, description, date & time |
 | 4 | **Category picker** | Bottom-sheet grid; opens a dedicated screen to create a custom category |
-| 5 | **Stats** | By-category, by-book, and last-7-days breakdowns, filtered by book + timeframe |
+| 5 | **Stats** | Category pie, by-book bars, and swipeable daily chart, filtered by one or more books |
 | 6 | **Create / edit book** | Emoji, name, colour, archive |
 | 7 | **Settings** | Default currency, manage categories & books, CSV export, reset |
 | 8 | **Side drawer** | Books / Stats / Settings navigation |
@@ -87,7 +87,7 @@ src/
     seed.ts             first-launch bootstrap + sample data
   data/                 seed dataset + emoji groups
   lib/                  money/date formatting, stats aggregation
-  components/           Button, Card, Tag, Field, Sheet, Segmented, pickers, …
+  components/           Button, Card, Tag, Field, Sheet, charts, pickers, …
   screens/              the nine screens above
   navigation/           drawer + native stack, custom drawer content
 ```
